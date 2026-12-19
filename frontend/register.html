@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - MediRights</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <main class="auth-page">
+        <section class="auth-card" aria-labelledby="register-title">
+            <div class="auth-logo">MediRights</div>
+            <h1 id="register-title">Create your account</h1>
+            <p class="auth-subtitle">Register to access My Complaints.</p>
+            {% if error_message %}
+            <div class="auth-error" role="alert">{{ error_message }}</div>
+            {% endif %}
+            <form method="POST" action="/register.html" class="auth-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <label for="full_name">Full name</label>
+                <input id="full_name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+                <label for="confirm_password">Confirm password</label>
+                <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+                <button type="submit" class="auth-submit">Register</button>
+            </form>
+            <p class="auth-switch">Already registered? <a href="/login.html">Login</a></p>
+            <p class="auth-switch"><a href="/upload.html">Continue bill analysis without login</a></p>
+        </section>
+    </main>
+</body>
+</html>

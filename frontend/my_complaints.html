@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>My Complaints - MediRights</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="nav-logo" href="/"><span>MediRights</span></a>
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/upload.html" class="nav-link">Analyze Bill</a>
+                <a href="/my-complaints" class="nav-link active">My Complaints</a>
+            </div>
+            <div class="nav-actions"></div>
+        </div>
+    </nav>
+    <main class="complaints-page">
+        <section class="complaints-card">
+            <h1>My Complaints</h1>
+            <p>Welcome, {{ user_name }}.</p>
+            {% if complaints %}
+            <div class="complaints-list">
+                {% for complaint in complaints %}
+                <article class="complaint-record">
+                    <div class="complaint-record-main">
+                        <h2>{{ complaint.hospital_name }}</h2>
+                        <p>Bill {{ complaint.bill_number }} &middot;
+                            <span data-complaint-status>{{ complaint.status }}</span>
+                        </p>
+                        <p class="complaint-record-date">Saved {{ complaint.created_at }}</p>
+                        {% if complaint.is_demo %}
+                        <section class="demo-tracking" data-demo-tracking
+                                 data-complaint-id="{{ complaint.complaint_id }}"
+                                 aria-label="Demo complaint tracking">
+                            <div class="demo-tracking-heading">
+                                <span class="demo-mode-badge">Demo Mode</span>
+                                <span class="demo-current-status">
+                                    Current status: <strong data-demo-current-status>{{ complaint.status }}</strong>
+                                </span>
+                            </div>
+                            <p class="demo-destination">Destination: {{ complaint.destination }}</p>
+                            <p class="demo-disclaimer">
+                                Simulated status only. No complaint was sent to this destination.
+                            </p>
+                            <ol class="demo-timeline" aria-label="Demo status progress">
+                                {% for status_label in demo_statuses %}
+                                <li class="demo-timeline-step{% if loop.index0 < complaint.demo_step %} is-complete{% elif loop.index0 == complaint.demo_step %} is-current{% endif %}"
+                                    data-demo-stage="{{ loop.index0 }}"
+                                    {% if loop.index0 == complaint.demo_step %}aria-current="step"{% endif %}>
+                                    <span class="demo-step-marker" aria-hidden="true"></span>
+                                    <span class="demo-step-label">{{ status_label }}</span>
+                                </li>
+                                {% endfor %}
+                            </ol>
+                            <button class="complaint-button complaint-button-secondary demo-status-button"
+                                    type="button" data-simulate-demo-status
+                                    {% if complaint.demo_step >= 2 %}hidden{% endif %}>
+                                Simulate Next Status
+                            </button>
+                            <p class="demo-complete-message" data-demo-complete
+                               {% if complaint.demo_step < 2 %}hidden{% endif %}>
+                                Demo Mode: tracking flow complete.
+                            </p>
+                            <p class="demo-status-feedback" data-demo-feedback
+                               role="status" aria-live="polite"></p>
+                        </section>
+                        {% endif %}
+                    </div>
+                    <div class="complaint-record-actions">
+                        <a class="complaint-button" href="/complaints/{{ complaint.complaint_id }}">View Complaint</a>
+                        <a class="complaint-button complaint-button-secondary" href="/complaints/{{ complaint.complaint_id }}/pdf">Download PDF</a>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="complaints-empty">
+                <h2>No complaints registered yet</h2>
+                <p>Your saved complaints will appear here.</p>
+            </div>
+            {% endif %}
+        </section>
+    </main>
+    <script src="/script.js"></script>
+</body>
+</html>

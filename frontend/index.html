@@ -102,6 +102,17 @@
       gap: 10px;
     }
 
+    .auth-user-name {
+      color: var(--green-dark);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .auth-logout-form {
+      display: inline-flex;
+      margin: 0;
+    }
+
     .button {
       display: inline-flex;
       align-items: center;
@@ -319,6 +330,282 @@
       font-size: 0.94rem;
     }
 
+    .about-section {
+      padding: 96px 0;
+      scroll-margin-top: 92px;
+      background: linear-gradient(180deg, #f7fbf9 0%, #ffffff 100%);
+    }
+
+    .about-intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
+      align-items: center;
+      gap: clamp(32px, 6vw, 76px);
+    }
+
+    .about-copy h2 {
+      max-width: 720px;
+      color: #102f23;
+      font-size: clamp(2.05rem, 4vw, 3.2rem);
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+    }
+
+    .about-copy > p {
+      max-width: 720px;
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 1.02rem;
+    }
+
+    .about-start-button { margin-top: 26px; }
+
+    .about-mission-card {
+      padding: clamp(26px, 4vw, 38px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 24px;
+      color: #e8f6ef;
+      background: linear-gradient(145deg, #0d6337 0%, #164f37 100%);
+      box-shadow: 0 22px 48px rgba(13, 99, 55, 0.16);
+      animation: about-rise 650ms ease both;
+    }
+
+    .about-icon-chip,
+    .about-step-icon,
+    .about-info-icon {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      place-items: center;
+      border-radius: 15px;
+      color: var(--green-dark);
+      background: var(--green-light);
+    }
+
+    .about-icon-chip { margin-bottom: 22px; }
+    .about-icon-chip svg,
+    .about-step-icon svg,
+    .about-info-icon svg { width: 30px; height: 30px; }
+
+    .about-mission-card .about-card-kicker { color: #bde5ce; }
+
+    .about-card-kicker {
+      margin-bottom: 7px;
+      color: var(--green);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .about-mission-card h3 {
+      margin-bottom: 12px;
+      color: var(--white);
+      font-size: clamp(1.35rem, 2.3vw, 1.75rem);
+      line-height: 1.25;
+    }
+
+    .about-mission-card > p:last-child { color: #d0e7da; }
+
+    .about-workflow {
+      margin-top: 82px;
+      padding: clamp(26px, 4vw, 46px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      background: var(--white);
+      box-shadow: 0 16px 44px rgba(35, 79, 61, 0.07);
+    }
+
+    .about-block-heading {
+      max-width: 680px;
+      margin: 0 auto 34px;
+      text-align: center;
+    }
+
+    .about-block-heading h3 {
+      color: #102f23;
+      font-size: clamp(1.65rem, 3vw, 2.3rem);
+      line-height: 1.2;
+      letter-spacing: -0.03em;
+    }
+
+    .about-block-heading > p:last-child {
+      margin-top: 9px;
+      color: var(--muted);
+    }
+
+    .about-workflow-list {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+      list-style: none;
+    }
+
+    .about-step {
+      position: relative;
+      min-width: 0;
+      padding: 22px 18px;
+      border: 1px solid #e6efe9;
+      border-radius: 16px;
+      background: #fbfdfc;
+      animation: about-rise 600ms ease both;
+    }
+
+    .about-step:nth-child(2) { animation-delay: 70ms; }
+    .about-step:nth-child(3) { animation-delay: 140ms; }
+    .about-step:nth-child(4) { animation-delay: 210ms; }
+
+    .about-step:not(:last-child)::after {
+      position: absolute;
+      top: 47px;
+      right: -19px;
+      width: 19px;
+      height: 2px;
+      background: #b6d9c4;
+      content: "";
+    }
+
+    .about-step-icon {
+      width: 52px;
+      height: 52px;
+      margin-bottom: 16px;
+      border: 1px solid #d5eadc;
+      border-radius: 15px;
+    }
+
+    .about-step-label {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--green);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .about-step h4 {
+      margin-bottom: 6px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .about-step p,
+    .about-workflow-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .about-workflow-note {
+      margin-top: 20px;
+      padding: 12px 15px;
+      border-left: 3px solid var(--green);
+      border-radius: 0 9px 9px 0;
+      background: var(--green-light);
+    }
+
+    .about-sources-card {
+      width: 100%;
+      margin-top: 28px;
+    }
+
+    .about-info-card {
+      min-width: 0;
+      padding: clamp(24px, 3vw, 34px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--white);
+      box-shadow: 0 12px 34px rgba(35, 79, 61, 0.055);
+      animation: about-rise 650ms ease both;
+    }
+
+    .about-info-heading {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 18px;
+    }
+
+    .about-info-heading h3 {
+      color: #143629;
+      font-size: 1.25rem;
+      line-height: 1.25;
+    }
+
+    .about-info-heading .about-card-kicker { margin-bottom: 3px; }
+
+    .about-source-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 17px 32px;
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .about-source-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .about-source-list li > div { min-width: 0; }
+
+    .about-source-mark {
+      display: grid;
+      width: 52px;
+      height: 42px;
+      flex: 0 0 52px;
+      place-items: center;
+      border-radius: 11px;
+      color: var(--green-dark);
+      background: var(--green-light);
+      font-size: 0.68rem;
+      font-weight: 900;
+    }
+
+    .about-source-list a {
+      color: var(--green-dark);
+      font-weight: 750;
+      overflow-wrap: anywhere;
+      text-decoration: underline;
+      text-decoration-color: #acd1b8;
+      text-underline-offset: 3px;
+    }
+
+    .about-source-list a:hover { color: var(--green); }
+
+    .about-source-list p {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .about-source-list .about-source-secondary {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 0.84rem;
+    }
+
+    .about-source-note {
+      margin-top: 18px;
+      padding-top: 13px;
+      border-top: 1px solid #edf3f0;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .about-section a:focus-visible {
+      outline: 3px solid rgba(22, 134, 75, 0.38);
+      outline-offset: 3px;
+    }
+
+    @keyframes about-rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     footer {
       padding: 34px 0;
       color: #cce5d8;
@@ -348,6 +635,11 @@
       .feature-grid {
         grid-template-columns: repeat(2, 1fr);
       }
+
+      .about-intro { grid-template-columns: 1fr; }
+      .about-workflow-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .about-step:nth-child(2)::after { display: none; }
+      .about-step:nth-child(3)::after { display: block; }
     }
 
     @media (max-width: 620px) {
@@ -387,6 +679,22 @@
       .features {
         padding: 70px 0;
       }
+
+      .about-section { padding: 70px 0; }
+      .about-workflow { margin-top: 58px; padding: 22px 16px; }
+      .about-workflow-list, .about-source-list { grid-template-columns: 1fr; }
+      .about-step:not(:last-child)::after, .about-step:nth-child(3)::after {
+        top: auto; right: auto; bottom: -19px; left: 25px;
+        display: block; width: 2px; height: 19px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .about-mission-card, .about-step, .about-info-card {
+        animation: none;
+        transition: none;
+      }
     }
   </style>
 </head>
@@ -400,13 +708,13 @@
       <ul class="nav-links">
         <li><a href="/#home">Home</a></li>
         <li><a href="/#features">Features</a></li>
-        <li><a href="/#government-help">Government Help</a></li>
+        <li><a href="/upload.html#government-help">Government Help</a></li>
         <li><a href="/#about">About</a></li>
         <li><a href="/#contact">Contact</a></li>
       </ul>
       <div class="nav-actions">
-        <a class="button button-outline" href="/">Login</a>
-        <a class="button button-primary" href="/">Register</a>
+        <a class="button button-outline" href="/login.html">Login</a>
+        <a class="button button-primary" href="/register.html">Register</a>
       </div>
     </nav>
   </header>
@@ -505,6 +813,141 @@
         </div>
       </div>
     </section>
+
+    <section class="about-section" id="about" aria-labelledby="about-title">
+      <div class="container">
+        <div class="about-intro">
+          <div class="about-copy">
+            <span class="eyebrow">About MediRights</span>
+            <h2 id="about-title">Clearer bills. More informed patient choices.</h2>
+            <p>
+              MediRights is a patient-support platform that helps people review
+              hospital bill details in one place. It extracts bill items, checks
+              supported medicine entries against NPPA references, compares
+              hospital tests with CGHS benchmark data, and summarizes possible
+              billing concerns for review.
+            </p>
+            <p>
+              Some matches or bill details may need verification. MediRights
+              makes those uncertainties visible and leaves every decision,
+              contact, and complaint submission to the patient.
+            </p>
+            <a class="button button-primary about-start-button" href="/upload.html">Review a bill</a>
+          </div>
+
+          <aside class="about-mission-card" aria-labelledby="mission-title">
+            <span class="about-icon-chip" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <path d="M24 5 39 11v11c0 9-6.4 16.5-15 21-8.6-4.5-15-12-15-21V11L24 5Z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+                <path d="m17 24 4.5 4.5L31 19" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <p class="about-card-kicker">Our Mission</p>
+            <h3 id="mission-title">Help people ask clearer questions about hospital charges.</h3>
+            <p>
+              We aim to make bill details and relevant government references
+              easier to understand, so patients can prepare for an informed
+              conversation or seek official guidance.
+            </p>
+          </aside>
+        </div>
+
+        <section class="about-workflow" aria-labelledby="workflow-title">
+          <div class="about-block-heading">
+            <p class="about-card-kicker">How It Works</p>
+            <h3 id="workflow-title">From bill upload to a review-ready summary</h3>
+            <p>Each step keeps the patient in control of the next action.</p>
+          </div>
+          <ol class="about-workflow-list">
+            <li class="about-step">
+              <span class="about-step-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M13 6h15l9 9v27H13V6Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M28 6v10h9M19 25h12M19 32h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="about-step-label">Step 01</span>
+              <h4>Upload a bill</h4>
+              <p>Choose a hospital bill in PDF or a supported image format.</p>
+            </li>
+            <li class="about-step">
+              <span class="about-step-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M10 8h28v32H10z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M17 17h14M17 24h8M17 31h11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="m29 27 3 3 6-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="about-step-label">Step 02</span>
+              <h4>Extract bill items</h4>
+              <p>Review the item descriptions, quantities, prices, and bill totals.</p>
+            </li>
+            <li class="about-step">
+              <span class="about-step-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M8 13h32M8 24h32M8 35h32" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="18" cy="13" r="4" fill="white" stroke="currentColor" stroke-width="2.2"/>
+                  <circle cx="30" cy="24" r="4" fill="white" stroke="currentColor" stroke-width="2.2"/>
+                  <circle cx="21" cy="35" r="4" fill="white" stroke="currentColor" stroke-width="2.2"/>
+                </svg>
+              </span>
+              <span class="about-step-label">Step 03</span>
+              <h4>Check references</h4>
+              <p>Compare available medicine and test references; flag uncertain matches.</p>
+            </li>
+            <li class="about-step">
+              <span class="about-step-icon" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                  <path d="M10 7h20l8 8v26H10V7Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M29 7v9h9M16 24h16M16 31h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="m29 36 3 3 6-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span class="about-step-label">Step 04</span>
+              <h4>Review and decide</h4>
+              <p>Preview an editable letter, then choose whether to contact an authority.</p>
+            </li>
+          </ol>
+          <p class="about-workflow-note">
+            MediRights prepares information for review. It does not automatically
+            submit complaints or share patient data.
+          </p>
+        </section>
+
+        <article class="about-info-card about-sources-card" aria-labelledby="sources-title">
+          <div class="about-info-heading">
+            <span class="about-info-icon" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <path d="M7 40h34M11 40V18h26v22M8 18 24 8l16 10M17 24v11M24 24v11M31 24v11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div>
+              <p class="about-card-kicker">Reference material</p>
+              <h3 id="sources-title">Official Government Data Sources</h3>
+            </div>
+          </div>
+          <ul class="about-source-list">
+            <li>
+              <span class="about-source-mark" aria-hidden="true">NPPA</span>
+              <div>
+                <a href="https://nppa.gov.in/storage/uploads/tender/0fd8be342c35d5a46a13b281cadc5e4f.pdf" target="_blank" rel="noopener noreferrer">NPPA ceiling-price notification</a>
+                <p>S.O. 1575(E), dated 25 March 2026; effective 1 April 2026.</p>
+              </div>
+            </li>
+            <li>
+              <span class="about-source-mark" aria-hidden="true">CGHS</span>
+              <div>
+                <a href="https://dtl.gov.in/WriteReadData/userfiles/file/CGHS%20rate%20list%202025_merged.pdf#page=8" target="_blank" rel="noopener noreferrer">CGHS test-rate schedule (2025)</a>
+                <p>Used as a benchmark; applicability depends on the bill and hospital details.</p>
+                <a class="about-source-secondary" href="https://cghs.mohfw.gov.in/" target="_blank" rel="noopener noreferrer">CGHS official portal</a>
+              </div>
+            </li>
+          </ul>
+          <p class="about-source-note">Check each linked notification for current rates and conditions.</p>
+        </article>
+
+      </div>
+    </section>
   </main>
 
   <footer id="contact">
@@ -513,5 +956,6 @@
       <p>MediRights · Patient-led clarity and fair medical bills.</p>
     </div>
   </footer>
+  <script src="/script.js"></script>
 </body>
 </html>

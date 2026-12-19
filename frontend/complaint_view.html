@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Complaint - MediRights</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a class="nav-logo" href="/"><span>MediRights</span></a>
+            <div class="nav-links">
+                <a href="/my-complaints" class="nav-link active">My Complaints</a>
+            </div>
+            <div class="nav-actions"></div>
+        </div>
+    </nav>
+    <main class="complaints-page">
+        <section class="complaints-card">
+            <h1>Complaint {{ complaint.complaint_id }}</h1>
+            <p>{{ complaint.hospital_name }} · Bill {{ complaint.bill_number }}</p>
+            <p class="complaint-record-date">{{ complaint.status }} · Saved {{ complaint.created_at }}</p>
+            <textarea class="complaint-preview complaint-view-text" readonly>{{ complaint.complaint_letter }}</textarea>
+            <div class="complaint-record-actions">
+                <a class="complaint-button complaint-button-secondary" href="/my-complaints">Back to My Complaints</a>
+                <a class="complaint-button" href="/complaints/{{ complaint.complaint_id }}/pdf">Download PDF</a>
+            </div>
+        </section>
+    </main>
+    <script src="/script.js"></script>
+</body>
+</html>

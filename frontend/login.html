@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - MediRights</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <main class="auth-page">
+        <section class="auth-card" aria-labelledby="login-title">
+            <div class="auth-logo">MediRights</div>
+            <h1 id="login-title">Welcome back</h1>
+            <p class="auth-subtitle">Log in to access My Complaints.</p>
+            {% if error_message %}
+            <div class="auth-error" role="alert">{{ error_message }}</div>
+            {% endif %}
+            <form method="POST" action="/login.html" class="auth-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next" value="/my-complaints">
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="email" autocomplete="email" required maxlength="254">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128">
+                <button type="submit" class="auth-submit">Login</button>
+            </form>
+            <p class="auth-switch">New to MediRights? <a href="/register.html">Create an account</a></p>
+            <p class="auth-switch"><a href="/upload.html">Continue bill analysis without login</a></p>
+        </section>
+    </main>
+</body>
+</html>

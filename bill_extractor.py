@@ -2,13 +2,61 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
-from typing import Iterable
+from typing import Iterable, Literal
 
 from PIL import Image
 from pydantic import BaseModel, Field
+
+
+def _find_tesseract_executable() -> str | None:
+    """Locate Tesseract from configuration, PATH, or common Windows installs."""
+    configured = os.environ.get("TESSERACT_CMD", "").strip().strip('"')
+    candidates: list[str] = []
+    if configured:
+        candidates.append(configured)
+
+    for command in ("tesseract.exe", "tesseract"):
+        located = shutil.which(command)
+        if located:
+            candidates.append(located)
+
+    program_files = [
+        os.environ.get("ProgramFiles"),
+        os.environ.get("ProgramFiles(x86)"),
+        r"C:\Program Files",
+        r"C:\Program Files (x86)",
+    ]
+    for directory in program_files:
+        if directory:
+            candidates.append(
+                str(Path(directory) / "Tesseract-OCR" / "tesseract.exe")
+            )
+
+    candidates.extend([
+        r"C:\Tesseract-OCR\tesseract.exe",
+        str(
+            Path(os.environ.get("LOCALAPPDATA", "")) /
+            "Programs" / "Tesseract-OCR" / "tesseract.exe"
+        ),
+    ])
+
+    seen: set[str] = set()
+    for candidate in candidates:
+        if candidate in seen:
+            continue
+        seen.add(candidate)
+        located = shutil.which(candidate)
+        if located:
+            return str(Path(located).resolve())
+        executable = Path(candidate).expanduser()
+        if executable.is_file():
+            return str(executable.resolve())
+    return None
 
 
 class BilledItem(BaseModel):
@@ -40,6 +88,8 @@ class BillData(BaseModel):
     printed_grand_total: float | None = Field(default=None, ge=0)
     tax_amount: float = Field(default=0, ge=0)
     discount_amount: float = Field(default=0, ge=0)
+    tax_basis: Literal["exclusive", "inclusive", "unknown"] = "unknown"
+    gst_rate_percent: str | None = None
 
     @property
     def items(self) -> list[BilledItem]:
@@ -78,7 +128,8 @@ class BillExtractor:
         ),
         "bill_date": re.compile(
             r"(?:bill\s+date|invoice\s+date|date\s+of\s+bill|date)"
-            r"\s*[:\-]\s*(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})",
+            r"\s*[:\-]\s*((?:\d{4}-\d{1,2}-\d{1,2})|"
+            r"(?:\d{1,2}[/-]\d{1,2}[/-]\d{2,4}))",
             re.IGNORECASE,
         ),
     }
@@ -141,13 +192,34 @@ class BillExtractor:
                 "pytesseract is required for OCR extraction"
             ) from exc
 
+        executable = _find_tesseract_executable()
+        if executable is None:
+            raise RuntimeError(
+                "Tesseract OCR executable was not found. Add it to PATH, "
+                "install it in a standard Windows location, or set TESSERACT_CMD."
+            )
+        pytesseract.pytesseract.tesseract_cmd = executable
+
         try:
-            return pytesseract.image_to_string(image)
+            ocr_text = pytesseract.image_to_string(image.convert("RGB"))
         except pytesseract.TesseractNotFoundError as exc:
             raise RuntimeError(
-                "Tesseract OCR executable was not found; install Tesseract "
-                "and ensure it is available on PATH"
+                f"Tesseract OCR executable could not be started: {executable}"
             ) from exc
+        except pytesseract.TesseractError as exc:
+            detail = str(exc).strip()
+            raise RuntimeError(
+                "Tesseract OCR failed" + (f": {detail}" if detail else ".")
+            ) from exc
+        except OSError as exc:
+            raise RuntimeError(f"Tesseract OCR could not access its files: {exc}") from exc
+
+        if not ocr_text or not ocr_text.strip():
+            raise RuntimeError(
+                "OCR did not detect readable bill text. Use a clearer JPG, JPEG, "
+                "PNG, or scanned PDF image."
+            )
+        return ocr_text
 
     def _build_bill(self, pages: Iterable[str]) -> BillData:
         all_lines: list[tuple[int, int, str]] = []
@@ -186,6 +258,8 @@ class BillExtractor:
             )
 
         total = printed_total if printed_total is not None else calculated_total
+        bill_text = "\n".join(raw_text for _, _, raw_text in all_lines)
+        tax_basis, gst_rate_percent = self._detect_tax_context(bill_text)
 
         return BillData(
             patient_name=metadata["patient_name"],
@@ -200,7 +274,72 @@ class BillExtractor:
             ),
             tax_amount=float(tax_amount),
             discount_amount=float(discount_amount),
+            tax_basis=tax_basis,
+            gst_rate_percent=gst_rate_percent,
         )
+
+    @staticmethod
+    def _detect_tax_context(text: str) -> tuple[str, str | None]:
+        """Read explicit GST basis and rate; leave unclear bills unknown."""
+        inclusive = re.search(
+            r"\b(?:inclusive\s+of\s+(?:applicable\s+)?(?:gst|goods\s+and\s+services\s+tax)|"
+            r"(?:gst|goods\s+and\s+services\s+tax)\s+(?:is\s+)?included|"
+            r"(?:incl|inclusive)\.?\s*(?:of\s*)?gst)\b",
+            text,
+            re.IGNORECASE,
+        )
+        exclusive = re.search(
+            r"\b(?:exclusive\s+of\s+(?:applicable\s+)?(?:gst|goods\s+and\s+services\s+tax)|"
+            r"excluding\s+(?:applicable\s+)?(?:gst|goods\s+and\s+services\s+tax)|"
+            r"(?:gst|goods\s+and\s+services\s+tax)\s+(?:will\s+be\s+)?(?:charged\s+)?"
+            r"(?:extra|additional)|plus\s+(?:applicable\s+)?"
+            r"(?:gst|goods\s+and\s+services\s+tax)|gst\s+extra)\b",
+            text,
+            re.IGNORECASE,
+        )
+        if inclusive and exclusive:
+            tax_basis = "unknown"
+        elif inclusive:
+            tax_basis = "inclusive"
+        elif exclusive:
+            tax_basis = "exclusive"
+        else:
+            tax_basis = "unknown"
+
+        gst_rates = {
+            Decimal(value)
+            for value in re.findall(
+                r"\bGST\s*@?\s*(\d+(?:\.\d+)?)\s*%", text, re.IGNORECASE
+            )
+        }
+        igst_rates = {
+            Decimal(value)
+            for value in re.findall(
+                r"\bIGST\s*@?\s*(\d+(?:\.\d+)?)\s*%", text, re.IGNORECASE
+            )
+        }
+        cgst_rates = {
+            Decimal(value)
+            for value in re.findall(
+                r"\bCGST\s*@?\s*(\d+(?:\.\d+)?)\s*%", text, re.IGNORECASE
+            )
+        }
+        sgst_rates = {
+            Decimal(value)
+            for value in re.findall(
+                r"\bSGST\s*@?\s*(\d+(?:\.\d+)?)\s*%", text, re.IGNORECASE
+            )
+        }
+
+        rate: Decimal | None = None
+        if len(gst_rates) == 1:
+            rate = next(iter(gst_rates))
+        elif len(igst_rates) == 1:
+            rate = next(iter(igst_rates))
+        elif len(cgst_rates) == 1 and len(sgst_rates) == 1:
+            rate = next(iter(cgst_rates)) + next(iter(sgst_rates))
+
+        return tax_basis, format(rate.normalize(), "f") if rate is not None else None
 
     def _update_metadata(
         self, raw_text: str, metadata: dict[str, str | None]

@@ -28,27 +28,30 @@
             <div class="nav-links">
                 <a href="/" class="nav-link">Home</a>
                 <a href="/#features" class="nav-link">Features</a>
-                <a href="/#government-help" class="nav-link">Government Help</a>
+                <a href="#government-help" class="nav-link">Government Help</a>
+                <a href="/#about" class="nav-link">About</a>
                 <a href="/#contact" class="nav-link">Contact</a>
             </div>
 
             <div class="nav-actions">
-                <a href="/" class="nav-btn nav-btn-outline">Login</a>
-                <a href="/" class="nav-btn nav-btn-primary">Register</a>
+                <a href="/login.html" class="nav-btn nav-btn-outline">Login</a>
+                <a href="/register.html" class="nav-btn nav-btn-primary">Register</a>
             </div>
         </div>
     </nav>
 
     <!-- Upload Page -->
-    <main class="upload-page">
+    <main class="audit-dashboard">
+        <section class="upload-page" aria-labelledby="uploadTitle">
             <div class="upload-header">
-                <h1 class="upload-title">Upload Your Hospital Bill</h1>
+                <h1 id="uploadTitle" class="upload-title">Upload Your Hospital Bill</h1>
                 <p class="upload-subtitle">
                     Upload your hospital bill to check for overcharging,
                     duplicate charges and billing discrepancies.
                 </p>
+            </div>
 
-                <div class="upload-card">
+            <div class="upload-card upload-form-card">
                     <form id="auditForm" onsubmit="handleAuditSubmit(event)">
                         <div class="upload-field">
                             <label class="upload-label" for="billFile">
@@ -92,13 +95,104 @@
                     </form>
                 </div>
 
-                <div id="resultsArea" style="margin-top: 32px; display: none;">
-                    <div class="upload-card">
-                        <h2 style="margin-bottom: 16px;">Audit Results</h2>
-                        <div id="resultsContent"></div>
+        </section>
+
+        <section id="resultsArea" class="audit-results" style="display: none;" aria-live="polite">
+            <div class="upload-card audit-results-card">
+                <div class="audit-results-heading">
+                    <div>
+                        <p class="audit-kicker">Bill analysis complete</p>
+                        <h2>Audit Results</h2>
                     </div>
                 </div>
+                <div id="resultsContent"></div>
             </div>
+        </section>
+
+        <section class="government-help-section" id="government-help" aria-labelledby="government-help-title">
+            <div class="government-help-heading">
+                <p class="government-help-eyebrow">Official support channels</p>
+                <h2 id="government-help-title">Government Helplines &amp; Complaint Support</h2>
+                <p>Choose the channel that fits your bill concern. Contacting a department is always your choice.</p>
+            </div>
+
+            <div class="government-help-grid">
+                <article class="government-help-card" data-help-department="nppa">
+                    <div class="government-help-card-heading">
+                        <span class="government-help-icon" aria-hidden="true">NPPA</span>
+                        <div class="government-help-card-title">
+                            <p class="government-help-type">Medicine pricing</p>
+                            <h3>NPPA - Medicine Overpricing</h3>
+                        </div>
+                        <span class="helpline-relevance" role="status" hidden>Relevant to this audit</span>
+                    </div>
+                    <p class="government-help-description">For concerns about medicine ceiling prices and suspected medicine overpricing.</p>
+                    <div class="helpline-contact-row">
+                        <a class="helpline-call-button" href="tel:1800111255">Call <strong>1800 111 255</strong></a>
+                        <button class="helpline-copy-button" type="button" data-copy-phone="1800111255" aria-label="Copy NPPA phone number">Copy number</button>
+                        <span class="helpline-copy-feedback" aria-live="polite"></span>
+                    </div>
+                    <a class="helpline-portal-button" href="https://nppa.gov.in/" target="_blank" rel="noopener noreferrer">Official NPPA website <span aria-hidden="true">&#8599;</span></a>
+                </article>
+
+                <article class="government-help-card" data-help-department="consumer">
+                    <div class="government-help-card-heading">
+                        <span class="government-help-icon" aria-hidden="true">NCH</span>
+                        <div class="government-help-card-title">
+                            <p class="government-help-type">Consumer grievance</p>
+                            <h3>National Consumer Helpline</h3>
+                        </div>
+                        <span class="helpline-relevance" role="status" hidden>Relevant to this audit</span>
+                    </div>
+                    <p class="government-help-description">For unfair hospital billing and consumer grievances.</p>
+                    <div class="helpline-contact-row">
+                        <a class="helpline-call-button" href="tel:1915">Call <strong>1915</strong></a>
+                        <button class="helpline-copy-button" type="button" data-copy-phone="1915" aria-label="Copy National Consumer Helpline phone number">Copy number</button>
+                        <span class="helpline-copy-feedback" aria-live="polite"></span>
+                    </div>
+                    <a class="helpline-portal-button" href="https://consumerhelpline.gov.in/" target="_blank" rel="noopener noreferrer">Official complaint portal <span aria-hidden="true">&#8599;</span></a>
+                </article>
+
+                <article class="government-help-card" data-help-department="cghs">
+                    <div class="government-help-card-heading">
+                        <span class="government-help-icon" aria-hidden="true">CGHS</span>
+                        <div class="government-help-card-title">
+                            <p class="government-help-type">Beneficiary grievance</p>
+                            <h3>CGHS - Beneficiary Grievances</h3>
+                        </div>
+                        <span class="helpline-relevance" role="status" hidden>Relevant to this audit</span>
+                    </div>
+                    <p class="government-help-description">For service concerns from CGHS beneficiaries.</p>
+                    <div class="helpline-contact-row">
+                        <a class="helpline-call-button" href="tel:18002088900">Call <strong>1800 208 8900</strong></a>
+                        <button class="helpline-copy-button" type="button" data-copy-phone="18002088900" aria-label="Copy CGHS helpline number">Copy number</button>
+                        <span class="helpline-copy-feedback" aria-live="polite"></span>
+                    </div>
+                    <p class="helpline-eligibility"><strong>General eligibility:</strong> CGHS mainly serves serving and retired Central Government employees and their eligible family members in CGHS-covered areas. Other notified categories may qualify. Confirm your beneficiary category and card status with CGHS.</p>
+                    <a class="helpline-portal-button" href="https://cghs.mohfw.gov.in/" target="_blank" rel="noopener noreferrer">Official CGHS website <span aria-hidden="true">&#8599;</span></a>
+                </article>
+
+                <article class="government-help-card" data-help-department="whatsapp">
+                    <div class="government-help-card-heading">
+                        <span class="government-help-icon helpline-whatsapp-icon" aria-hidden="true">WA</span>
+                        <div class="government-help-card-title">
+                            <p class="government-help-type">Messaging support</p>
+                            <h3>Consumer WhatsApp Support</h3>
+                        </div>
+                        <span class="helpline-relevance" role="status" hidden>Relevant to this audit</span>
+                    </div>
+                    <p class="government-help-description">Open the National Consumer Helpline WhatsApp channel when messaging is more convenient.</p>
+                    <div class="helpline-contact-row">
+                        <a class="helpline-call-button helpline-whatsapp-button" href="https://wa.me/918800001915" target="_blank" rel="noopener noreferrer">Open WhatsApp support</a>
+                        <button class="helpline-copy-button" type="button" data-copy-phone="+91 88000 01915" aria-label="Copy Consumer WhatsApp support number">Copy number</button>
+                        <span class="helpline-copy-feedback" aria-live="polite"></span>
+                    </div>
+                    <a class="helpline-portal-button" href="https://consumerhelpline.gov.in/" target="_blank" rel="noopener noreferrer">National Consumer Helpline website <span aria-hidden="true">&#8599;</span></a>
+                </article>
+            </div>
+
+            <p class="government-help-privacy-note">These links open your device dialer or an official support channel. MediRights does not submit complaints or send bill or patient information.</p>
+        </section>
     </main>
 
     <script src="/script.js"></script>
