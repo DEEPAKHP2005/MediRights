@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Evidence - MediRights</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 2C9.373 2 4 7.373 4 14S9.373 26 16 26S28 20.627 28 14S22.627 2 16 2Z" fill="#2E7D32"/>
+                        <path d="M16 14L16 20" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M14 16L20 16" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <div class="logo-main">MediRights</div>
+                    <div class="logo-sub">Patient Protection Platform</div>
+                </div>
+            </div>
+
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="/#features" class="nav-link">Features</a>
+                <a href="/#government-help" class="nav-link">Government Help</a>
+                <a href="/#contact" class="nav-link">Contact</a>
+            </div>
+
+            <div class="nav-actions">
+                <a href="/" class="nav-btn nav-btn-outline">Login</a>
+                <a href="/" class="nav-btn nav-btn-primary">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Upload Page -->
+    <main class="upload-page">
+            <div class="upload-header">
+                <h1 class="upload-title">Upload Your Hospital Bill</h1>
+                <p class="upload-subtitle">
+                    Upload your hospital bill to check for overcharging,
+                    duplicate charges and billing discrepancies.
+                </p>
+
+                <div class="upload-card">
+                    <form id="auditForm" onsubmit="handleAuditSubmit(event)">
+                        <div class="upload-field">
+                            <label class="upload-label" for="billFile">
+                                <svg class="upload-label-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M7 3h7l4 4v14H7V3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                                    <path d="M14 3v5h5M10 13h5M10 17h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                                </svg>
+                                Hospital Bill
+                            </label>
+                            <label class="upload-box" for="billFile" id="uploadBox">
+                                <span class="upload-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 48 48">
+                                        <path d="M24 33V13M24 13l-7 7M24 13l7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M12 31v5a3 3 0 0 0 3 3h18a3 3 0 0 0 3-3v-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+                                    </svg>
+                                </span>
+                                <div class="upload-text">Choose or drop your hospital bill</div>
+                                <div class="upload-hint">PDF, JPG, JPEG or PNG • Maximum 20 MB</div>
+                            </label>
+                            <input type="file" id="billFile" accept=".pdf,.jpg,.jpeg,.png" required>
+
+                            <div id="selectedFile" class="selected-file" hidden>
+                                <div>
+                                    <strong id="selectedFileName"></strong>
+                                    <span id="selectedFileSize"></span>
+                                </div>
+                                <div class="file-actions">
+                                    <label for="billFile" class="replace-file">Replace</label>
+                                    <button type="button" id="removeFile" class="remove-file">Remove</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="runAuditBtn" class="run-btn" disabled>
+                            <svg class="run-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+                                <path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                            </svg>
+                            Analyze My Bill
+                        </button>
+                    </form>
+                </div>
+
+                <div id="resultsArea" style="margin-top: 32px; display: none;">
+                    <div class="upload-card">
+                        <h2 style="margin-bottom: 16px;">Audit Results</h2>
+                        <div id="resultsContent"></div>
+                    </div>
+                </div>
+            </div>
+    </main>
+
+    <script src="/script.js"></script>
+</body>
+</html>

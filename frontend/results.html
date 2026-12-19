@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audit Results - MediRights</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="logo-icon">
+                    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M16 2C9.373 2 4 7.373 4 14S9.373 26 16 26S28 20.627 28 14S22.627 2 16 2Z" fill="#2E7D32"/>
+                        <path d="M16 14L16 20" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                        <path d="M14 16L20 16" stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="logo-text">
+                    <div class="logo-main">MediRights</div>
+                    <div class="logo-sub">Patient Protection Platform</div>
+                </div>
+            </div>
+
+            <div class="nav-links">
+                <a href="/" class="nav-link">Home</a>
+                <a href="#features" class="nav-link">Features</a>
+                <a href="index.html#help" class="nav-link">Government Help</a>
+                <a href="index.html#about" class="nav-link">About</a>
+                <a href="index.html#contact" class="nav-link">Contact</a>
+            </div>
+
+            <div class="nav-actions">
+                <a href="login.html" class="nav-btn nav-btn-outline">Login</a>
+                <a href="register.html" class="nav-btn nav-btn-primary">Register</a>
+            </div>
+        </div>
+
+        <div class="results-page">
+            <div class="results-header">
+                <h1 class="results-title">Audit Results</h1>
+                <p class="results-subtitle">Results from your hospital bill analysis</p>
+            </div>
+
+            <div class="results-header">
+                <h2 class="results-title">Audit Results</h1>
+                <p class="results-subtitle">Results from your hospital bill analysis</p>
+            </div>
+
+            <div class="results-metrics">
+                <div class="metric-card">
+                    <div class="metric-label">Total Billed</div>
+                    <div id="totalBilled" class="metric-value">₹0.00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Total Overcharged</div>
+                    <div id="totalOvercharged" class="metric-value overcharge" style="color: var(--danger);">₹0.00</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Recoverable %</div>
+                    <div id="recoveryPct" class="metric-value recovery" style="color: var(--success);">0%</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Items Flagged</div>
+                    <div id="itemsFlagged" class="metric-value" style="font-weight: 700;">0</div>
+                </div>
+            </div>
+
+            <div class="findings-section">
+                <h3>Audit Findings</h3>
+                <table class="findings-table">
+                    <thead>
+                        <tr>
+                            <th>Citation</th>
+                            <th>Item Name</th>
+                            <th>Billed vs Fair Price</th>
+                            <th>Overcharge</th>
+                            <th>Violation</th>
+                        </tr>
+                    </thead>
+                    <tbody id="findingsBody">
+                        <!-- Results will be inserted here by JavaScript -->
+                    </tbody>
+                </table>
+
+            <div class="download-section">
+                <h3>Export Results</h3>
+                <div class="download-section">
+                    <a href="#" class="download-btn" onclick="downloadDisputeSheet()">📄 Download Dispute Sheet (CSV)</a>
+                    <a href="#" class="download-btn outline" onclick="downloadComplaintLetter()">✉️ Download Complaint Letter</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/script.js"></script>
+</body>
+</html>

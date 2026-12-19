@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MediRights helps patients check medicine prices, analyze hospital bills, and file healthcare complaints.">
+  <title>MediRights | Transparent Healthcare</title>
+  <style>
+    :root {
+      --green: #16864b;
+      --green-dark: #0d6337;
+      --green-light: #eaf8f1;
+      --text: #18342a;
+      --muted: #64766f;
+      --border: #dce8e2;
+      --white: #ffffff;
+      --page: #f7fbf9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: var(--white);
+      line-height: 1.6;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: min(1160px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: var(--white);
+      border-bottom: 1px solid #edf3f0;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .nav {
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--green-dark);
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--white);
+      background: var(--green);
+      font-size: 1.45rem;
+      line-height: 1;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+      color: #486159;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .nav-links a:hover {
+      color: var(--green);
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 22px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+    }
+
+    .button-outline {
+      color: var(--green);
+      border-color: var(--green);
+      background: var(--white);
+    }
+
+    .button-primary {
+      color: var(--white);
+      background: var(--green);
+      box-shadow: 0 8px 20px rgba(22, 134, 75, 0.2);
+    }
+
+    .button-primary:hover {
+      background: var(--green-dark);
+    }
+
+    .hero {
+      padding: 92px 0 86px;
+      background:
+        radial-gradient(circle at 85% 15%, rgba(22, 134, 75, 0.10), transparent 26%),
+        radial-gradient(circle at 10% 90%, rgba(22, 134, 75, 0.08), transparent 25%),
+        var(--page);
+      overflow: hidden;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 72px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-block;
+      margin-bottom: 16px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      color: var(--green-dark);
+      background: var(--green-light);
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      max-width: 680px;
+      color: #102f23;
+      font-size: clamp(2.6rem, 5.2vw, 4.8rem);
+      line-height: 1.05;
+      letter-spacing: -0.045em;
+    }
+
+    h1 span {
+      color: var(--green);
+    }
+
+    .hero-copy {
+      max-width: 620px;
+      margin-top: 22px;
+      color: var(--muted);
+      font-size: 1.12rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 34px;
+    }
+
+    .hero-actions .button {
+      min-height: 52px;
+      padding: 0 28px;
+    }
+
+    .hero-panel {
+      position: relative;
+      min-height: 390px;
+      padding: 38px;
+      border: 1px solid rgba(22, 134, 75, 0.12);
+      border-radius: 28px;
+      background: var(--white);
+      box-shadow: 0 24px 60px rgba(35, 79, 61, 0.12);
+    }
+
+    .hero-panel::before {
+      content: "";
+      position: absolute;
+      inset: 18px -18px -18px 18px;
+      z-index: -1;
+      border-radius: 28px;
+      background: var(--green-light);
+    }
+
+    .panel-title {
+      margin-bottom: 24px;
+      color: var(--green-dark);
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+
+    .check-row {
+      display: flex;
+      gap: 14px;
+      padding: 17px 0;
+      border-bottom: 1px solid #edf3f0;
+    }
+
+    .check-row:last-child {
+      border-bottom: 0;
+    }
+
+    .check-icon {
+      flex: 0 0 34px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: var(--white);
+      background: var(--green);
+      font-weight: 900;
+    }
+
+    .check-row strong {
+      display: block;
+      margin-bottom: 2px;
+      color: var(--text);
+    }
+
+    .check-row span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .features {
+      padding: 92px 0;
+    }
+
+    .section-heading {
+      max-width: 650px;
+      margin: 0 auto 48px;
+      text-align: center;
+    }
+
+    .section-heading h2 {
+      color: #102f23;
+      font-size: clamp(2rem, 4vw, 3rem);
+      letter-spacing: -0.035em;
+    }
+
+    .section-heading p {
+      margin-top: 12px;
+      color: var(--muted);
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+    }
+
+    .feature-card {
+      padding: 30px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--white);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 16px 36px rgba(34, 72, 57, 0.10);
+    }
+
+    .feature-icon {
+      width: 48px;
+      height: 48px;
+      margin-bottom: 19px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: var(--green);
+      background: var(--green-light);
+      font-size: 1.35rem;
+      font-weight: 900;
+    }
+
+    .feature-card h3 {
+      margin-bottom: 8px;
+      color: #143629;
+      font-size: 1.15rem;
+    }
+
+    .feature-card p {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    footer {
+      padding: 34px 0;
+      color: #cce5d8;
+      background: #102f23;
+      text-align: center;
+    }
+
+    footer strong {
+      color: var(--white);
+      font-size: 1.05rem;
+    }
+
+    @media (max-width: 900px) {
+      .nav-links {
+        display: none;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      .hero-panel {
+        min-height: auto;
+      }
+
+      .feature-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 620px) {
+      .container {
+        width: min(100% - 28px, 1160px);
+      }
+
+      .nav {
+        min-height: 68px;
+      }
+
+      .nav-actions .button-outline {
+        display: none;
+      }
+
+      .nav-actions .button {
+        min-height: 40px;
+        padding: 0 14px;
+      }
+
+      .hero {
+        padding: 68px 0;
+      }
+
+      h1 {
+        font-size: 2.55rem;
+      }
+
+      .hero-panel {
+        padding: 26px 22px;
+      }
+
+      .feature-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .features {
+        padding: 70px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="container nav" aria-label="Main navigation">
+      <a class="logo" href="/#home" aria-label="MediRights home">
+        <span class="logo-mark">+</span>
+        <span>MediRights</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="/#home">Home</a></li>
+        <li><a href="/#features">Features</a></li>
+        <li><a href="/#government-help">Government Help</a></li>
+        <li><a href="/#about">About</a></li>
+        <li><a href="/#contact">Contact</a></li>
+      </ul>
+      <div class="nav-actions">
+        <a class="button button-outline" href="/">Login</a>
+        <a class="button button-primary" href="/">Register</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="container hero-grid">
+        <div>
+          <span class="eyebrow">Healthcare transparency for everyone</span>
+          <h1>Don't Let Hospitals <span>Overcharge You!</span></h1>
+          <p class="hero-copy">
+            Check medicine prices against government caps, analyze hospital
+            bills for unfair charges, and generate clear complaints to protect
+            your rights as a patient.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/upload.html">Get Started Free</a>
+            <a class="button button-outline" href="/#features">Watch How It Works</a>
+          </div>
+        </div>
+
+        <div class="hero-panel" aria-label="MediRights audit benefits">
+          <p class="panel-title">Know where your money goes</p>
+          <div class="check-row">
+            <span class="check-icon">✓</span>
+            <div>
+              <strong>Medicine Price Check</strong>
+              <span>Compare bills with official government price caps.</span>
+            </div>
+          </div>
+          <div class="check-row">
+            <span class="check-icon">✓</span>
+            <div>
+              <strong>Hospital Bill Analysis</strong>
+              <span>Identify duplicate, inflated, and undocumented charges.</span>
+            </div>
+          </div>
+          <div class="check-row">
+            <span class="check-icon">✓</span>
+            <div>
+              <strong>Complaint Filing Support</strong>
+              <span>Prepare a formal grievance with clear evidence.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="features" id="features">
+      <div class="container">
+        <div class="section-heading">
+          <span class="eyebrow">Simple tools, stronger rights</span>
+          <h2>Everything You Need to Challenge an Unfair Bill</h2>
+          <p>
+            MediRights brings price checks, bill analysis, and complaint
+            support together in one easy-to-use patient platform.
+          </p>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon">₹</div>
+            <h3>Medicine Price Checker</h3>
+            <p>Compare medicine rates with NPPA ceiling prices and detect excess billing.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">✓</div>
+            <h3>Hospital Bill Analyzer</h3>
+            <p>Review every bill line and identify inflated or unsupported hospital charges.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">✎</div>
+            <h3>Complaint Generator</h3>
+            <p>Create a formal dispute letter with itemized evidence and a clear refund demand.</p>
+          </article>
+
+          <article class="feature-card" id="government-help">
+            <div class="feature-icon">◎</div>
+            <h3>Government Help</h3>
+            <p>Find the right NPPA, consumer, and health grievance channels for your case.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">↗</div>
+            <h3>Track Your Complaint</h3>
+            <p>Keep complaint details and follow-up actions organized in one place.</p>
+          </article>
+
+          <article class="feature-card">
+            <div class="feature-icon">◉</div>
+            <h3>Patient Dashboard</h3>
+            <p>View bill audits, savings, complaint status, and important documents securely.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="contact">
+    <div class="container">
+      <strong>Together for Transparent Healthcare</strong>
+      <p>MediRights · Patient-led clarity and fair medical bills.</p>
+    </div>
+  </footer>
+</body>
+</html>
