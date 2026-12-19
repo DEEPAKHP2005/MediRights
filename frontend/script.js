@@ -11,15 +11,22 @@ async function readJsonResponse(response) {
     const data = await response.json();
 
     if (!response.ok) {
-        throw new Error(
+        var responseError = new Error(
             data.error || data.message || "Server error"
         );
+        responseError.code = data.error_code || '';
+        throw responseError;
     }
 
     return data;
 }
 document.addEventListener('DOMContentLoaded', function() {
     updateAuthNavigation();
+    window.addEventListener('medirights:languagechange', function(event) {
+        if (typeof window.patientVerificationLanguageUpdater === 'function') {
+            window.patientVerificationLanguageUpdater(event.detail.language);
+        }
+    });
     // Smooth scrolling for anchor links
     document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
         anchor.addEventListener('click', function(e) {
@@ -101,16 +108,21 @@ document.addEventListener('DOMContentLoaded', function() {
         var validType = allowedTypes.indexOf(file.type) !== -1;
         var validExtension = /\.(pdf|jpe?g|png)$/i.test(file.name);
         if (!validType && !validExtension) {
-            alert('Please select a PDF, JPG, JPEG or PNG hospital bill.');
+            alert(window.MediRightsI18n.t('Please select a PDF, JPG, JPEG or PNG hospital bill.'));
             clearSelection();
             return;
         }
         if (file.size > maxFileSize) {
-            alert('The hospital bill must be 20 MB or smaller.');
+            alert(window.MediRightsI18n.t('The hospital bill must be 20 MB or smaller.'));
             clearSelection();
             return;
         }
 
+        var previousPatientQuestions = document.querySelector('.patient-verification-section');
+        if (previousPatientQuestions) {
+            previousPatientQuestions.remove();
+            window.patientVerificationLanguageUpdater = null;
+        }
         selectedFileName.textContent = file.name;
         selectedFileSize.textContent = formatFileSize(file.size);
         selectedFile.hidden = false;
@@ -222,7 +234,7 @@ async function advanceDemoComplaintStatus(button) {
             }
         }
         if (feedback) {
-            feedback.textContent = 'Demo Mode: status is now ' + data.status + '.';
+            feedback.textContent = window.MediRightsI18n.t('Demo Mode: status is now {status}.', { status: data.status });
         }
     } catch (error) {
         if (feedback) {
@@ -243,7 +255,7 @@ async function handleAuditSubmit(e) {
     var billFile = document.getElementById('billFile').files[0];
 
     if (!billFile) {
-        alert('Please select a hospital bill before running the audit.');
+        alert(window.MediRightsI18n.t('Please select a hospital bill before running the audit.'));
         return;
     }
 
@@ -570,10 +582,10 @@ function renderMedicinePriceVerification(result) {
 
     var confirmedTotal = document.createElement('p');
     confirmedTotal.className = 'medicine-price-note';
-    confirmedTotal.textContent =
-        'Confirmed NPPA overcharge (verified matches only): ' +
-        formatNppaMoney(result.medicine_price_confirmed_overcharge_total) +
-        '. Unverified differences are excluded.';
+    confirmedTotal.textContent = window.MediRightsI18n.t(
+        'Confirmed NPPA overcharge (verified matches only): {amount}. Unverified differences are excluded.',
+        { amount: formatNppaMoney(result.medicine_price_confirmed_overcharge_total) }
+    );
     section.appendChild(confirmedTotal);
 
     return section;
@@ -736,6 +748,561 @@ function renderCGHSPriceComparison(result) {
     return section;
 }
 
+function normalizePatientServiceName(value) {
+    return String(value || '')
+        .toLocaleLowerCase()
+        .replace(/[\u2010-\u2015\-_/.,()]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function patientVerificationUnit(item) {
+    var rawUnit = item.unit || item.quantity_unit || item.quantityUnit ||
+        item.unit_of_measure || item.unitOfMeasure || item.uom || '';
+    var label = String(rawUnit).trim();
+    if (!label) {
+        return { key: 'unspecified', label: '' };
+    }
+
+    var normalized = label.toLocaleLowerCase().replace(/[.,]/g, '').replace(/\s+/g, ' ');
+    var compatibleUnits = {
+        d: 'day', day: 'day', days: 'day',
+        hr: 'hour', hrs: 'hour', hour: 'hour', hours: 'hour',
+        no: 'unit', nos: 'unit', each: 'unit', unit: 'unit', units: 'unit',
+        test: 'test', tests: 'test',
+        scan: 'scan', scans: 'scan',
+        visit: 'visit', visits: 'visit',
+        session: 'session', sessions: 'session'
+    };
+    return {
+        key: compatibleUnits[normalized] || normalized,
+        label: label
+    };
+}
+
+function patientVerificationService(item) {
+    var description = String(
+        item.item_description || item.description || ''
+    ).trim();
+    var category = String(
+        item.category || item.Category || item.item_category || ''
+    ).trim().toLocaleLowerCase();
+    var quantity = Number(item.quantity);
+
+    if (!description || !Number.isFinite(quantity) || quantity <= 0) {
+        return null;
+    }
+
+    var excludedCategory = /\b(?:medicine|medication|drug|pharmacy|pharmaceutical|consumable|supplies?)\b/i;
+    var excludedDescription = /\b(?:medicine|medication|drug|pharmacy|pharmaceutical|tablet|tab(?:let)?|capsule|caplet|syrup|vial|ampou?le|injectable|injection|ointment|drops?|consumable|supplies?|gloves?|masks?|syringes?|catheters?|cannulas?|needles?|gauze|cotton|iv set|infusion set|disposable|specimen container)\b/i;
+    if (excludedCategory.test(category) || excludedDescription.test(description)) {
+        return null;
+    }
+
+    var specificService = /\b(?:x[\s-]?ray|radiograph(?:y|s)?|mri|magnetic resonance|ct(?:\s+scan)?|computed tomography|ecg|ekg|electrocardiogram|echocardiogram|echo|ultrasound|sonograph(?:y|ic)?|cbc|complete blood count|blood\s+(?:test|count|profile|culture)|urine\s+(?:test|analysis|culture)|\btest\b|\bscan\b|icu|intensive care|room|ward|bed|stay|consult(?:ation)?|doctor|physician|visit|appointment|dialysis|physio(?:therapy)?|therapy|surgery|operation|procedure|ambulance|oxygen|ventilator|nursing|monitoring|endoscopy|colonoscopy|biopsy|radiotherapy|chemotherapy|rehabilitation|vaccination|immunization|transfusion|an[ae]esthesia|delivery|cataract|angioplasty|appendectomy|cesarean)\b/i;
+    var genericAggregate = /^(?:(?:hospital|medical|emergency|radiology|pathology|laboratory|lab|diagnostic|diagnostics|investigation|procedure|service|department|dept|ward|room|icu|other|misc|miscellaneous|general)\s+)*(?:department|dept|charge|charges|fee|fees|total|subtotal|bill|amount|package|service|services)$/i;
+    var hasDepartmentLabel = /\b(?:department|dept)\b/i.test(description);
+    if (
+        genericAggregate.test(description) ||
+        (hasDepartmentLabel && !specificService.test(description))
+    ) {
+        return null;
+    }
+
+    var words = description.split(/\s+/).filter(function(word) {
+        return word.length > 1;
+    });
+    if (!specificService.test(description) && words.length < 2) {
+        return null;
+    }
+
+    return {
+        description: description,
+        normalizedName: normalizePatientServiceName(description),
+        quantity: quantity,
+        unit: patientVerificationUnit(item),
+        pageNum: item.page_num,
+        lineNum: item.line_num
+    };
+}
+
+function addPatientVerificationQuantity(left, right) {
+    return Number((left + right).toPrecision(15));
+}
+
+function buildPatientVerificationQuestions(items) {
+    var groupsByKey = new Map();
+    (Array.isArray(items) ? items : []).forEach(function(item) {
+        var service = patientVerificationService(item);
+        if (!service || !service.normalizedName) {
+            return;
+        }
+
+        var key = service.normalizedName + '\u001f' + service.unit.key;
+        var group = groupsByKey.get(key);
+        if (!group) {
+            group = {
+                description: service.description,
+                quantity: 0,
+                unitLabel: service.unit.label,
+                citations: []
+            };
+            groupsByKey.set(key, group);
+        }
+        group.quantity = addPatientVerificationQuantity(
+            group.quantity,
+            service.quantity
+        );
+        group.citations.push({
+            pageNum: service.pageNum,
+            lineNum: service.lineNum
+        });
+    });
+    return Array.from(groupsByKey.values());
+}
+
+var PATIENT_VERIFICATION_TEXT = {
+    "en": {
+        "heading": "Patient Verification",
+        "intro": "For each identifiable service, enter how many you remember receiving or choose I'm not sure. These answers do not change confirmed overcharges or bill calculations.",
+        "empty": "No identifiable non-medicine services with a positive billed quantity were found in this bill.",
+        "billed": "Billed Qty:",
+        "citation": "Bill citation:",
+        "question": "How many do you remember receiving?",
+        "unsure": "I'm not sure",
+        "verify": "Verify My Answers",
+        "verifying": "Verifying...",
+        "results": "Patient Verification Results",
+        "servicesVerified": "Services verified",
+        "possibleDiscrepancies": "Possible discrepancies",
+        "potentialExtraCharges": "Potential extra charges",
+        "unverifiedServices": "Unverified services",
+        "ratesExcluded": "Potential charges exclude {count} possible discrepancies whose rates are unclear.",
+        "service": "Service",
+        "billedQty": "Billed Qty",
+        "patientQty": "Patient Qty",
+        "unitPrice": "Unit Price",
+        "potentialCharge": "Potential Extra Charge",
+        "status": "Status",
+        "matched": "Matched",
+        "possibleDiscrepancy": "Possible discrepancy",
+        "clarification": "Needs clarification",
+        "unverified": "Unverified",
+        "rateUnclear": "Rate unclear",
+        "notCalculated": "Rate unclear — not calculated",
+        "separationNote": "Patient-reported differences are separate from confirmed overcharges and existing duplicate-charge findings.",
+        "errorNegative": "Patient quantity cannot be negative. Enter zero or a positive quantity.",
+        "errorInvalidQuantity": "Enter a valid patient quantity.",
+        "errorGeneric": "Could not verify these answers. Please try again.",
+        "page": "Page",
+        "line": "Line"
+    }
+};
+
+function patientVerificationText(language, key) {
+    return PATIENT_VERIFICATION_TEXT.en[key] || key;
+}
+
+function patientVerificationErrorText(language, code) {
+    var key = {
+        negative_quantity: 'errorNegative',
+        invalid_quantity: 'errorInvalidQuantity'
+    }[code] || 'errorGeneric';
+    return patientVerificationText(language, key);
+}
+
+function formatPatientVerificationMoney(value, language) {
+    var amount = Number(value);
+    if (!Number.isFinite(amount)) {
+        return patientVerificationText(language, 'rateUnclear');
+    }
+    return '\u20b9' + amount.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+function renderPatientVerificationResults(container, data, language) {
+    container.replaceChildren();
+    var strings = PATIENT_VERIFICATION_TEXT[language] || PATIENT_VERIFICATION_TEXT.en;
+    var summary = data.summary || {};
+
+    var heading = document.createElement('h4');
+    heading.className = 'patient-verification-results-heading';
+    heading.textContent = strings.results;
+    container.appendChild(heading);
+
+    var summaryCards = document.createElement('div');
+    summaryCards.className = 'patient-verification-summary';
+    var summaryEntries = [
+        ['servicesVerified', summary.services_verified || 0],
+        ['possibleDiscrepancies', summary.possible_discrepancies || 0],
+        ['potentialExtraCharges', formatPatientVerificationMoney(
+            summary.potential_extra_charge_total || '0',
+            language
+        )],
+        ['unverifiedServices', summary.unverified_services || 0]
+    ];
+    summaryEntries.forEach(function(entry, index) {
+        var card = document.createElement('article');
+        card.className = 'patient-verification-summary-card';
+        if (index === 2) {
+            card.classList.add('is-potential');
+        }
+        var label = document.createElement('span');
+        label.textContent = strings[entry[0]];
+        var value = document.createElement('strong');
+        value.textContent = String(entry[1]);
+        card.appendChild(label);
+        card.appendChild(value);
+        if (
+            index === 2 &&
+            Number(summary.unpriced_possible_discrepancies || 0) > 0
+        ) {
+            var rateNote = document.createElement('small');
+            rateNote.textContent = strings.ratesExcluded.replace(
+                '{count}',
+                String(summary.unpriced_possible_discrepancies)
+            );
+            card.appendChild(rateNote);
+        }
+        summaryCards.appendChild(card);
+    });
+    container.appendChild(summaryCards);
+
+    var tableWrap = document.createElement('div');
+    tableWrap.className = 'patient-verification-results-table-wrap';
+    var table = document.createElement('table');
+    table.className = 'patient-verification-results-table';
+    var head = document.createElement('thead');
+    var headerRow = document.createElement('tr');
+    [
+        'service',
+        'billedQty',
+        'patientQty',
+        'unitPrice',
+        'potentialCharge',
+        'status'
+    ].forEach(function(key) {
+        var cell = document.createElement('th');
+        cell.textContent = strings[key];
+        headerRow.appendChild(cell);
+    });
+    head.appendChild(headerRow);
+    table.appendChild(head);
+
+    var body = document.createElement('tbody');
+    (Array.isArray(data.results) ? data.results : []).forEach(function(result) {
+        var row = document.createElement('tr');
+        var statusKey = 'unverified';
+        var statusClass = 'patient-status-unverified';
+        if (result.status === 'Matched') {
+            statusKey = 'matched';
+            statusClass = 'patient-status-matched';
+        } else if (result.status === 'Possible discrepancy') {
+            statusKey = 'possibleDiscrepancy';
+            statusClass = 'patient-status-discrepancy';
+        } else if (result.status === 'Needs clarification') {
+            statusKey = 'clarification';
+            statusClass = 'patient-status-clarification';
+        }
+
+        [
+            result.service || '',
+            result.billed_quantity || '0',
+            result.patient_quantity === null || result.patient_quantity === undefined
+                ? '\u2014'
+                : String(result.patient_quantity),
+            result.unit_price === null || result.unit_price === undefined
+                ? strings.rateUnclear
+                : formatPatientVerificationMoney(result.unit_price, language),
+            result.potential_extra_charge === null ||
+                result.potential_extra_charge === undefined
+                ? (
+                    result.status === 'Unverified'
+                        ? '\u2014'
+                        : strings.notCalculated
+                )
+                : formatPatientVerificationMoney(
+                    result.potential_extra_charge,
+                    language
+                )
+        ].forEach(function(value) {
+            var cell = document.createElement('td');
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        var statusCell = document.createElement('td');
+        var badge = document.createElement('span');
+        badge.className = 'patient-verification-status ' + statusClass;
+        badge.textContent = strings[statusKey];
+        statusCell.appendChild(badge);
+        row.appendChild(statusCell);
+        body.appendChild(row);
+    });
+    table.appendChild(body);
+    tableWrap.appendChild(table);
+    container.appendChild(tableWrap);
+
+    var separationNote = document.createElement('p');
+    separationNote.className = 'patient-verification-separation-note';
+    separationNote.textContent = strings.separationNote;
+    container.appendChild(separationNote);
+}
+
+function renderPatientVerification(items, auditReference) {
+    var section = document.createElement('section');
+    section.className = 'patient-verification-section';
+    section.setAttribute('aria-labelledby', 'patient-verification-heading');
+
+    var language = 'en';
+    var state = { response: null, errorCode: '' };
+    var strings = PATIENT_VERIFICATION_TEXT.en;
+    var questions = buildPatientVerificationQuestions(items);
+    var questionControls = [];
+
+    var header = document.createElement('div');
+    header.className = 'patient-verification-header';
+    var heading = document.createElement('h3');
+    heading.id = 'patient-verification-heading';
+    heading.textContent = strings.heading;
+    header.appendChild(heading);
+
+    section.appendChild(header);
+
+    var intro = document.createElement('p');
+    intro.className = 'patient-verification-intro';
+    section.appendChild(intro);
+
+    var questionList = document.createElement('div');
+    questionList.className = 'patient-verification-list';
+    questions.forEach(function(question, index) {
+        var card = document.createElement('article');
+        card.className = 'patient-verification-question';
+
+        var serviceName = document.createElement('h4');
+        serviceName.textContent = question.description;
+        card.appendChild(serviceName);
+
+        var billedQuantity = document.createElement('p');
+        billedQuantity.className = 'patient-verification-billed';
+        card.appendChild(billedQuantity);
+
+        var citationList = document.createElement('p');
+        citationList.className = 'patient-verification-citations';
+        card.appendChild(citationList);
+
+        var answerId = 'patient-verification-answer-' + index;
+        var answerLabel = document.createElement('label');
+        answerLabel.className = 'patient-verification-answer-label';
+        answerLabel.htmlFor = answerId;
+        var answerPrompt = document.createElement('span');
+        answerLabel.appendChild(answerPrompt);
+
+        var answerInput = document.createElement('input');
+        answerInput.type = 'number';
+        answerInput.id = answerId;
+        answerInput.name = 'remembered-service-quantity-' + index;
+        answerInput.className = 'patient-verification-answer';
+        answerInput.min = '0';
+        answerInput.step = 'any';
+        answerInput.inputMode = 'decimal';
+        answerLabel.appendChild(answerInput);
+        card.appendChild(answerLabel);
+
+        var unsureLabel = document.createElement('label');
+        unsureLabel.className = 'patient-verification-unsure';
+        var unsureInput = document.createElement('input');
+        unsureInput.type = 'checkbox';
+        unsureInput.name = 'remembered-service-unsure-' + index;
+        unsureInput.addEventListener('change', function() {
+            answerInput.disabled = unsureInput.checked;
+            if (unsureInput.checked) {
+                answerInput.value = '';
+            }
+        });
+        unsureLabel.appendChild(unsureInput);
+        var unsureText = document.createElement('span');
+        unsureLabel.appendChild(unsureText);
+        card.appendChild(unsureLabel);
+        questionList.appendChild(card);
+
+        questionControls.push({
+            question: question,
+            billedQuantity: billedQuantity,
+            citationList: citationList,
+            answerPrompt: answerPrompt,
+            answerInput: answerInput,
+            unsureText: unsureText,
+            unsureInput: unsureInput
+        });
+    });
+    section.appendChild(questionList);
+
+    var emptyMessage = document.createElement('p');
+    emptyMessage.className = 'patient-verification-empty';
+    emptyMessage.hidden = questions.length !== 0;
+    section.appendChild(emptyMessage);
+
+    var verifyButton = document.createElement('button');
+    verifyButton.type = 'button';
+    verifyButton.className = 'complaint-button patient-verification-verify';
+    verifyButton.hidden = questions.length === 0;
+    verifyButton.disabled = questions.length === 0 || !auditReference;
+    section.appendChild(verifyButton);
+
+    var errorMessage = document.createElement('p');
+    errorMessage.className = 'patient-verification-error';
+    errorMessage.setAttribute('role', 'alert');
+    errorMessage.hidden = true;
+    section.appendChild(errorMessage);
+
+    var resultsContainer = document.createElement('div');
+    resultsContainer.className = 'patient-verification-results';
+    resultsContainer.hidden = true;
+    section.appendChild(resultsContainer);
+
+    function updateLanguage(nextLanguage) {
+        language = ['en', 'kn', 'hi'].indexOf(nextLanguage) !== -1
+            ? nextLanguage
+            : 'en';
+        strings = PATIENT_VERIFICATION_TEXT.en;
+        heading.textContent = strings.heading;
+        intro.textContent = strings.intro;
+        emptyMessage.textContent = strings.empty;
+        verifyButton.textContent = strings.verify;
+
+        questionControls.forEach(function(control) {
+            control.billedQuantity.textContent = strings.billed + ' ' +
+                String(control.question.quantity) +
+                (control.question.unitLabel ? ' ' + control.question.unitLabel : '');
+            control.citationList.textContent = strings.citation + ' ' +
+                control.question.citations.map(function(citation) {
+                    if (citation.pageNum !== undefined && citation.lineNum !== undefined) {
+                        return strings.page + ' ' + citation.pageNum + ', ' + strings.line + ' ' + citation.lineNum;
+                    }
+                    return 'Citation unavailable';
+                }).join('; ');
+            control.answerPrompt.textContent = strings.question;
+            control.answerInput.setAttribute(
+                'aria-label',
+                strings.question + ' ' + control.question.description
+            );
+            control.unsureText.textContent = strings.unsure;
+        });
+
+        if (state.errorCode) {
+            errorMessage.textContent = patientVerificationErrorText(
+                language,
+                state.errorCode
+            );
+            errorMessage.hidden = false;
+        }
+        if (state.response) {
+            renderPatientVerificationResults(
+                resultsContainer,
+                state.response,
+                language
+            );
+            resultsContainer.hidden = false;
+        }
+    }
+
+    function showError(code) {
+        state.errorCode = code || 'verification_failed';
+        errorMessage.textContent = patientVerificationErrorText(language, state.errorCode);
+        errorMessage.hidden = false;
+    }
+
+    verifyButton.addEventListener('click', async function() {
+        errorMessage.hidden = true;
+        state.errorCode = '';
+        for (var index = 0; index < questionControls.length; index++) {
+            var control = questionControls[index];
+            var rawQuantity = control.answerInput.value.trim();
+            if (
+                rawQuantity !== '' &&
+                (!Number.isFinite(control.answerInput.valueAsNumber) ||
+                 control.answerInput.valueAsNumber < 0)
+            ) {
+                showError(
+                    control.answerInput.valueAsNumber < 0
+                        ? 'negative_quantity'
+                        : 'invalid_quantity'
+                );
+                control.answerInput.focus();
+                return;
+            }
+        }
+
+        verifyButton.disabled = true;
+        verifyButton.textContent = strings.verifying;
+        try {
+            var csrfToken = window.authCsrfToken || '';
+            if (!csrfToken) {
+                var authResponse = await fetch('/auth/status', {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' }
+                });
+                var authData = await readJsonResponse(authResponse);
+                csrfToken = authData.csrf_token || '';
+                window.authCsrfToken = csrfToken;
+            }
+            if (!csrfToken) {
+                showError('invalid_csrf');
+                return;
+            }
+
+            var answers = questionControls.map(function(control) {
+                var rawQuantity = control.answerInput.value.trim();
+                return {
+                    citations: control.question.citations.map(function(citation) {
+                        return {
+                            page_num: citation.pageNum,
+                            line_num: citation.lineNum
+                        };
+                    }),
+                    patient_quantity: (
+                        control.unsureInput.checked || rawQuantity === ''
+                            ? null
+                            : rawQuantity
+                    ),
+                    unsure: control.unsureInput.checked
+                };
+            });
+            var response = await fetch('/patient-verification/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    csrf_token: csrfToken,
+                    audit_reference: auditReference,
+                    answers: answers
+                })
+            });
+            state.response = await readJsonResponse(response);
+            state.errorCode = '';
+            renderPatientVerificationResults(
+                resultsContainer,
+                state.response,
+                language
+            );
+            resultsContainer.hidden = false;
+        } catch (error) {
+            showError(error.code || 'verification_failed');
+        } finally {
+            verifyButton.disabled = !auditReference;
+            verifyButton.textContent = strings.verify;
+        }
+    });
+
+    window.patientVerificationLanguageUpdater = updateLanguage;
+    updateLanguage(window.MediRightsI18n
+        ? window.MediRightsI18n.getLanguage()
+        : language);
+    return section;
+}
+
 function renderExtractedBill(result, container) {
     var metadata = document.createElement('div');
     metadata.className = 'extraction-summary';
@@ -835,6 +1402,10 @@ function renderExtractedBill(result, container) {
     table.appendChild(tbody);
     tableWrap.appendChild(table);
 
+    var patientVerificationSection = renderPatientVerification(
+        result.items || [],
+        result.patient_verification_reference
+    );
     var complaintSection = renderComplaintGenerator(result);
 
     var medicinePriceSection = renderMedicinePriceVerification(result);
@@ -902,6 +1473,7 @@ function renderExtractedBill(result, container) {
         duplicateSection,
         tableWrap,
         auditReportSection,
+        patientVerificationSection,
         complaintSection
     );
 }

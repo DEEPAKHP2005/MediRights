@@ -4,9 +4,12 @@ import re
 import secrets
 import sqlite3
 import uuid
+import hashlib
+import json
+import time
 from collections import defaultdict
 from datetime import date
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from flask import (
@@ -121,6 +124,22 @@ def _initialize_users_table():
             ON complaints(user_id, created_at DESC)
             """
         )
+        database.execute(
+            """
+            CREATE TABLE IF NOT EXISTS patient_verification_audits (
+                audit_reference TEXT PRIMARY KEY,
+                session_hash TEXT NOT NULL,
+                items_json TEXT NOT NULL,
+                created_at REAL NOT NULL
+            )
+            """
+        )
+        database.execute(
+            """
+            CREATE INDEX IF NOT EXISTS patient_verification_audits_created
+            ON patient_verification_audits(created_at)
+            """
+        )
         database.commit()
     finally:
         database.close()
@@ -229,6 +248,159 @@ def _quantity_text(value):
     if quantity == quantity.to_integral_value():
         return str(int(quantity))
     return format(quantity.normalize(), "f")
+
+
+def _patient_verification_session_hash():
+    session_key = session.get('_patient_verification_session_key')
+    if not session_key:
+        session_key = secrets.token_urlsafe(32)
+        session['_patient_verification_session_key'] = session_key
+    return hashlib.sha256(session_key.encode('utf-8')).hexdigest()
+
+
+def _normalize_patient_service_name(value):
+    text = str(value or '').strip().lower()
+    text = re.sub(r"[\u2010-\u2015\-_/,\.()]+", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _patient_verification_unit_key(item):
+    raw_unit = (
+        item.get('unit') or item.get('quantity_unit') or
+        item.get('quantityUnit') or item.get('unit_of_measure') or
+        item.get('unitOfMeasure') or item.get('uom') or ''
+    )
+    normalized = re.sub(r"\s+", " ", str(raw_unit).strip().lower())
+    normalized = re.sub(r"[.,]", "", normalized)
+    aliases = {
+        'd': 'day', 'day': 'day', 'days': 'day',
+        'hr': 'hour', 'hrs': 'hour', 'hour': 'hour', 'hours': 'hour',
+        'no': 'unit', 'nos': 'unit', 'each': 'unit', 'unit': 'unit',
+        'units': 'unit', 'test': 'test', 'tests': 'test',
+        'scan': 'scan', 'scans': 'scan', 'visit': 'visit', 'visits': 'visit',
+        'session': 'session', 'sessions': 'session',
+    }
+    return aliases.get(normalized, normalized or 'unspecified')
+
+
+def _patient_verification_group_key(item):
+    description = str(item.get('item_description') or item.get('description') or '').strip()
+    category = str(
+        item.get('category') or item.get('Category') or item.get('item_category') or ''
+    ).strip().lower()
+    if not description or re.search(
+        r"\b(?:medicine|medication|drug|pharmacy|pharmaceutical|consumable|supplies?)\b",
+        category,
+        re.IGNORECASE,
+    ):
+        return None
+
+    excluded_description = (
+        r"\b(?:medicine|medication|drug|pharmacy|pharmaceutical|tablet|tab(?:let)?|"
+        r"capsule|caplet|syrup|vial|ampou?le|injectable|injection|ointment|drops?|"
+        r"consumable|supplies?|gloves?|masks?|syringes?|catheters?|cannulas?|needles?|"
+        r"gauze|cotton|iv set|infusion set|disposable|specimen container)\b"
+    )
+    if re.search(excluded_description, description, re.IGNORECASE):
+        return None
+
+    try:
+        quantity = Decimal(str(item.get('quantity')))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not quantity.is_finite() or quantity <= 0:
+        return None
+
+    specific_service = (
+        r"\b(?:x[\s-]?ray|radiograph(?:y|s)?|mri|magnetic resonance|"
+        r"ct(?:\s+scan)?|computed tomography|ecg|ekg|electrocardiogram|"
+        r"echocardiogram|echo|ultrasound|sonograph(?:y|ic)?|cbc|complete blood count|"
+        r"blood\s+(?:test|count|profile|culture)|urine\s+(?:test|analysis|culture)|"
+        r"test|scan|icu|intensive care|room|ward|bed|stay|consult(?:ation)?|doctor|"
+        r"physician|visit|appointment|dialysis|physio(?:therapy)?|therapy|surgery|"
+        r"operation|procedure|ambulance|oxygen|ventilator|nursing|monitoring|"
+        r"endoscopy|colonoscopy|biopsy|radiotherapy|chemotherapy|rehabilitation|"
+        r"vaccination|immunization|transfusion|an[ae]esthesia|delivery|cataract|"
+        r"angioplasty|appendectomy|cesarean)\b"
+    )
+    generic_aggregate = (
+        r"^(?:(?:hospital|medical|emergency|radiology|pathology|laboratory|lab|"
+        r"diagnostic|diagnostics|investigation|procedure|service|department|dept|"
+        r"ward|room|icu|other|misc|miscellaneous|general)\s+)*(?:department|dept|"
+        r"charge|charges|fee|fees|total|subtotal|bill|amount|package|service|services)$"
+    )
+    has_specific_service = re.search(specific_service, description, re.IGNORECASE)
+    if re.match(generic_aggregate, description, re.IGNORECASE):
+        return None
+    if re.search(r"\b(?:department|dept)\b", description, re.IGNORECASE) and not has_specific_service:
+        return None
+    word_count = sum(1 for word in re.split(r"\s+", description) if len(word) > 1)
+    if not has_specific_service and word_count < 2:
+        return None
+
+    normalized_name = _normalize_patient_service_name(description)
+    if not normalized_name:
+        return None
+    return normalized_name + "\x1f" + _patient_verification_unit_key(item)
+
+
+def _patient_verification_groups(items):
+    groups = {}
+    for item in items:
+        key = _patient_verification_group_key(item)
+        if key is None:
+            continue
+        group = groups.setdefault(
+            key,
+            {
+                'key': key,
+                'service': str(item.get('item_description') or item.get('description') or ''),
+                'items': [],
+            },
+        )
+        group['items'].append(item)
+    return groups
+
+
+def _store_patient_verification_audit(items):
+    audit_reference = uuid.uuid4().hex
+    stored_items = []
+    for item in items:
+        stored_items.append({
+            'item_description': str(item.item_description),
+            'category': str(item.category),
+            'quantity': _quantity_text(item.quantity),
+            'unit_price': _quantity_text(item.unit_price),
+            'total_price': _quantity_text(item.total_price),
+            'page_num': int(item.page_num),
+            'line_num': int(item.line_num),
+            'unit': str(
+                getattr(item, 'unit', None) or
+                getattr(item, 'quantity_unit', None) or ''
+            ),
+        })
+
+    now = time.time()
+    database = _database()
+    database.execute(
+        "DELETE FROM patient_verification_audits WHERE created_at < ?",
+        (now - 3600,),
+    )
+    database.execute(
+        """
+        INSERT INTO patient_verification_audits (
+            audit_reference, session_hash, items_json, created_at
+        ) VALUES (?, ?, ?, ?)
+        """,
+        (
+            audit_reference,
+            _patient_verification_session_hash(),
+            json.dumps(stored_items, separators=(',', ':'), ensure_ascii=False),
+            now,
+        ),
+    )
+    database.commit()
+    return audit_reference
 
 
 def _parse_bill_date(value):
@@ -1075,6 +1247,22 @@ def script_file():
     return send_from_directory(frontend_dir, 'script.js')
 
 
+@app.route('/i18n.js')
+def i18n_script_file():
+    return send_from_directory(frontend_dir, 'i18n.js', mimetype='application/javascript')
+
+
+@app.route('/translations/<locale>.json')
+def translation_file(locale):
+    if locale not in ('en', 'kn', 'hi'):
+        return jsonify({'error': 'Translation language is unavailable.'}), 404
+    return send_from_directory(
+        os.path.join(frontend_dir, 'translations'),
+        f'{locale}.json',
+        mimetype='application/json',
+    )
+
+
 @app.route('/audit', methods=['POST'])
 def audit():
     bill_path = None
@@ -1131,6 +1319,9 @@ def audit():
             _medicine_price_verification(bill_data)
         )
         cghs_price_rows = _cghs_price_comparison(bill_data)
+        patient_verification_reference = _store_patient_verification_audit(
+            bill_data.extracted_items
+        )
 
         result = {
             'patient_name': bill_data.patient_name,
@@ -1154,6 +1345,7 @@ def audit():
             ],
             'total_billed_amount': bill_data.total_billed_amount,
             'extracted_items_count': len(bill_data.extracted_items),
+            'patient_verification_reference': patient_verification_reference,
             **total_verification,
             'duplicate_charges': duplicate_charges,
             'duplicate_amount': duplicate_amount,
@@ -1178,6 +1370,267 @@ def audit():
     finally:
         if bill_path and os.path.exists(bill_path):
             os.unlink(bill_path)
+
+
+@app.route('/patient-verification/verify', methods=['POST'])
+def verify_patient_answers():
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({
+            'error': 'Patient answers are required.',
+            'error_code': 'invalid_payload',
+        }), 400
+    if not _validate_json_csrf():
+        return jsonify({
+            'error': 'Invalid security token.',
+            'error_code': 'invalid_csrf',
+        }), 400
+
+    audit_reference = str(payload.get('audit_reference', '')).strip()
+    if not audit_reference or len(audit_reference) > 64:
+        return jsonify({
+            'error': 'Original bill verification data was not found.',
+            'error_code': 'invalid_reference',
+        }), 400
+
+    audit = _database().execute(
+        """
+        SELECT items_json
+        FROM patient_verification_audits
+        WHERE audit_reference = ? AND session_hash = ? AND created_at >= ?
+        """,
+        (
+            audit_reference,
+            _patient_verification_session_hash(),
+            time.time() - 3600,
+        ),
+    ).fetchone()
+    if audit is None:
+        return jsonify({
+            'error': 'Original bill data has expired. Upload the bill again to verify answers.',
+            'error_code': 'expired_reference',
+        }), 404
+
+    try:
+        original_items = json.loads(audit['items_json'])
+    except (TypeError, json.JSONDecodeError):
+        return jsonify({
+            'error': 'Original bill verification data could not be read.',
+            'error_code': 'invalid_reference',
+        }), 400
+
+    groups = _patient_verification_groups(original_items)
+    answers = payload.get('answers')
+    if not isinstance(answers, list) or len(answers) != len(groups):
+        return jsonify({
+            'error': 'The answers do not match the services in the uploaded bill.',
+            'error_code': 'incomplete_answers',
+        }), 400
+
+    items_by_citation = {
+        f"{item['page_num']}:{item['line_num']}": item
+        for item in original_items
+    }
+    groups_by_citation = {}
+    expected_group_citations = {}
+    for group_key, group in groups.items():
+        citations = {
+            f"{item['page_num']}:{item['line_num']}"
+            for item in group['items']
+        }
+        expected_group_citations[group_key] = citations
+        for citation in citations:
+            groups_by_citation[citation] = group_key
+
+    seen_group_keys = set()
+    result_rows = []
+    potential_total = Decimal('0')
+    possible_discrepancies = 0
+    unverified_services = 0
+    unpriced_possible_discrepancies = 0
+
+    for answer in answers:
+        if not isinstance(answer, dict):
+            return jsonify({
+                'error': 'The patient answers could not be read.',
+                'error_code': 'invalid_answers',
+            }), 400
+        citations = answer.get('citations')
+        if not isinstance(citations, list) or not citations:
+            return jsonify({
+                'error': 'Each service answer must keep its bill citation.',
+                'error_code': 'invalid_answers',
+            }), 400
+
+        submitted_citations = set()
+        for citation in citations:
+            if not isinstance(citation, dict):
+                return jsonify({
+                    'error': 'A bill citation is invalid.',
+                    'error_code': 'invalid_answers',
+                }), 400
+            page_num = citation.get('page_num')
+            line_num = citation.get('line_num')
+            if (
+                isinstance(page_num, bool) or not isinstance(page_num, int) or page_num < 1 or
+                isinstance(line_num, bool) or not isinstance(line_num, int) or line_num < 1
+            ):
+                return jsonify({
+                    'error': 'A bill citation is invalid.',
+                    'error_code': 'invalid_answers',
+                }), 400
+            citation_key = f"{page_num}:{line_num}"
+            if citation_key not in items_by_citation or citation_key in submitted_citations:
+                return jsonify({
+                    'error': 'A bill citation does not match the uploaded bill.',
+                    'error_code': 'invalid_citation',
+                }), 400
+            submitted_citations.add(citation_key)
+
+        citation_group_keys = {
+            groups_by_citation.get(citation_key)
+            for citation_key in submitted_citations
+        }
+        if len(citation_group_keys) != 1 or None in citation_group_keys:
+            return jsonify({
+                'error': 'Citations must refer to the same identifiable service.',
+                'error_code': 'invalid_citation',
+            }), 400
+        group_key = next(iter(citation_group_keys))
+        if (
+            group_key in seen_group_keys or
+            submitted_citations != expected_group_citations[group_key]
+        ):
+            return jsonify({
+                'error': 'The answers do not match the services in the uploaded bill.',
+                'error_code': 'incomplete_answers',
+            }), 400
+        seen_group_keys.add(group_key)
+        group = groups[group_key]
+
+        raw_patient_quantity = answer.get('patient_quantity')
+        patient_quantity = None
+        has_patient_quantity = (
+            raw_patient_quantity is not None and
+            str(raw_patient_quantity).strip() != ''
+        )
+        if has_patient_quantity:
+            try:
+                patient_quantity = Decimal(str(raw_patient_quantity).strip())
+            except (InvalidOperation, TypeError, ValueError):
+                return jsonify({
+                    'error': 'Enter a valid patient quantity.',
+                    'error_code': 'invalid_quantity',
+                }), 400
+            if not patient_quantity.is_finite():
+                return jsonify({
+                    'error': 'Enter a valid patient quantity.',
+                    'error_code': 'invalid_quantity',
+                }), 400
+            if patient_quantity < 0:
+                return jsonify({
+                    'error': 'Patient quantities cannot be negative.',
+                    'error_code': 'negative_quantity',
+                }), 400
+            if patient_quantity > Decimal('1000000000'):
+                return jsonify({
+                    'error': 'Patient quantity is too large.',
+                    'error_code': 'invalid_quantity',
+                }), 400
+
+        unsure = answer.get('unsure', False)
+        if not isinstance(unsure, bool):
+            return jsonify({
+                'error': 'The uncertainty choice is invalid.',
+                'error_code': 'invalid_answers',
+            }), 400
+        is_unverified = unsure or not has_patient_quantity
+
+        billed_quantity = sum(
+            (Decimal(str(item['quantity'])) for item in group['items']),
+            Decimal('0'),
+        )
+        rates = []
+        rate_is_ambiguous = False
+        for item in group['items']:
+            try:
+                rate = Decimal(str(item['unit_price']))
+            except (InvalidOperation, TypeError, ValueError):
+                rate_is_ambiguous = True
+                continue
+            if not rate.is_finite() or rate < 0:
+                rate_is_ambiguous = True
+                continue
+            rates.append(rate)
+        if len(rates) != len(group['items']) or not rates:
+            rate_is_ambiguous = True
+        if rates and any(rate != rates[0] for rate in rates[1:]):
+            rate_is_ambiguous = True
+        unit_price = None if rate_is_ambiguous else rates[0]
+
+        if is_unverified:
+            status = 'Unverified'
+            unverified_services += 1
+            potential_extra = None
+        else:
+            if patient_quantity == billed_quantity:
+                status = 'Matched'
+                potential_extra = Decimal('0')
+            elif billed_quantity > patient_quantity:
+                status = 'Possible discrepancy'
+                possible_discrepancies += 1
+                if unit_price is None:
+                    potential_extra = None
+                    unpriced_possible_discrepancies += 1
+                else:
+                    difference = max(Decimal('0'), billed_quantity - patient_quantity)
+                    potential_extra = (difference * unit_price).quantize(
+                        CENT,
+                        rounding=ROUND_HALF_UP,
+                    )
+            else:
+                status = 'Needs clarification'
+                potential_extra = Decimal('0')
+
+        if potential_extra is not None:
+            potential_total += potential_extra
+        result_rows.append({
+            'service': group['service'],
+            'billed_quantity': _quantity_text(billed_quantity),
+            'patient_quantity': (
+                _quantity_text(patient_quantity)
+                if patient_quantity is not None else None
+            ),
+            'unit_price': _money_text(unit_price) if unit_price is not None else None,
+            'rate_ambiguous': unit_price is None,
+            'potential_extra_charge': (
+                _money_text(potential_extra)
+                if potential_extra is not None else None
+            ),
+            'status': status,
+        })
+
+    if seen_group_keys != set(groups):
+        return jsonify({
+            'error': 'The answers do not cover every identifiable service in the bill.',
+            'error_code': 'incomplete_answers',
+        }), 400
+
+    return jsonify({
+        'audit_reference': audit_reference,
+        'results': result_rows,
+        'summary': {
+            'services_verified': len(result_rows) - unverified_services,
+            'possible_discrepancies': possible_discrepancies,
+            'potential_extra_charge_total': _money_text(potential_total),
+            'unverified_services': unverified_services,
+            'unpriced_possible_discrepancies': unpriced_possible_discrepancies,
+        },
+        'message': (
+            'Patient-reported differences are separate from confirmed overcharges '
+            'and duplicate-charge findings.'
+        ),
+    }), 200
 
 
 @app.route('/complaint-preview', methods=['POST'])
